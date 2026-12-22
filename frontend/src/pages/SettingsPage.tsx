@@ -173,9 +173,19 @@ export function SettingsPage({ dark, onToggleTheme, fallbackMode, onToggleFallba
             <StatusRow
               icon={<FlaskConical size={18} />}
               label="Backend live analysis"
-              ok={checking ? null : !healthError}
-              okText={health?.demo_mode ? 'Fallback — Gemini not configured' : 'Live — Gemini analysis'}
-              badText="Unknown"
+              ok={
+                checking || healthError
+                  ? checking
+                    ? null
+                    : false
+                  : Boolean(health?.gemini_configured) && !health?.demo_mode
+              }
+              okText="Live — Gemini analysis"
+              badText={
+                health?.demo_mode
+                  ? 'Fallback — Gemini not configured'
+                  : 'Waiting for GEMINI_API_KEY on the server'
+              }
             />
           </ul>
         </section>
