@@ -1,0 +1,27 @@
+# Dependencies & build output
+node_modules/
+dist/
+frontend/dist/
+
+# Environment files — never commit secrets (.env.example stays tracked)
+.env
+.env.*
+!.env.example
+!frontend/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local fallback data (history store when DATABASE_URL is unset)
+backend/data/
+
+# Archives & OS noise
+*.zip
+.DS_Store
+
+# Vercel local state
+.vercel/

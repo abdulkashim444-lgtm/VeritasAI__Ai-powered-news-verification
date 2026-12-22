@@ -1,0 +1,155 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #eef3fa;
+  --bg-2: #e2eaf6;
+  --surface: rgba(255, 255, 255, 0.78);
+  --surface-solid: #ffffff;
+  --surface-muted: rgba(15, 23, 42, 0.045);
+  --border: rgba(15, 23, 42, 0.11);
+  --text: #0b1220;
+  --muted: #55677f;
+  --shadow: 0 20px 50px -24px rgba(15, 35, 75, 0.35);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #050914;
+  --bg-2: #081126;
+  --surface: rgba(13, 25, 48, 0.62);
+  --surface-solid: #0b1730;
+  --surface-muted: rgba(148, 197, 255, 0.06);
+  --border: rgba(148, 197, 255, 0.15);
+  --text: #eef4ff;
+  --muted: #93a7c4;
+  --shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.75);
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-system, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background:
+    radial-gradient(1100px 520px at 85% -10%, rgba(37, 99, 235, 0.22), transparent 60%),
+    radial-gradient(900px 480px at -10% 10%, rgba(6, 182, 212, 0.16), transparent 55%),
+    linear-gradient(180deg, var(--bg-2), var(--bg) 340px, var(--bg));
+  background-attachment: fixed;
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+::selection {
+  background: rgba(56, 189, 248, 0.35);
+}
+
+:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@layer components {
+  .glass {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: var(--shadow);
+  }
+  .glass-soft {
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .gradient-text {
+    background: linear-gradient(92deg, #60a5fa, #22d3ee 55%, #34d399);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50;
+    background: linear-gradient(92deg, #2563eb, #0891b2);
+    box-shadow: 0 12px 30px -10px rgba(37, 99, 235, 0.65);
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    border-color: rgba(56, 189, 248, 0.55);
+    transform: translateY(-1px);
+  }
+  .input-field {
+    @apply w-full rounded-xl px-4 py-3 text-sm transition;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .input-field::placeholder {
+    color: var(--muted);
+  }
+  .input-field:focus {
+    outline: none;
+    border-color: rgba(56, 189, 248, 0.7);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold;
+    border-color: var(--border);
+    background: var(--surface-muted);
+    color: var(--muted);
+  }
+  .nav-link {
+    @apply rounded-lg px-3 py-2 text-sm font-medium transition;
+    color: var(--muted);
+  }
+  .nav-link:hover {
+    color: var(--text);
+    background: var(--surface-muted);
+  }
+  .nav-link-active {
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.1);
+  }
+  .grid-bg {
+    background-image:
+      linear-gradient(rgba(96, 165, 250, 0.09) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(96, 165, 250, 0.09) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, black 30%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, black 30%, transparent 75%);
+  }
+  .bar-track {
+    @apply h-2 w-full overflow-hidden rounded-full;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+  }
+  .bar-fill {
+    @apply h-full rounded-full;
+    transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
