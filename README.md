@@ -13,9 +13,12 @@ share it. The hero on the landing page is a working live check: paste any
 headline, claim, or article link and it runs the real verification
 pipeline immediately.
 
-<!-- Badge placeholders — replace USER/REPO once published -->
-![Build](https://img.shields.io/badge/build-passing-brightgreen)
-![License](https://img.shields.io/badge/license-MIT-blue)
+**🚀 Live app: https://veritasai-alpha-teal.vercel.app** — live Gemini
+verification is configured in production; demo samples appear only as a
+clearly badged offline fallback. A production database is **not yet
+configured**, so history/accounts on the live deployment are not durable
+(see [Honest Limitations](#honest-limitations)).
+
 ![React](https://img.shields.io/badge/React-18-61dafb?logo=react)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.12-009688?logo=fastapi)
 ![Gemini](https://img.shields.io/badge/Google%20Gemini-AI%20engine-8e75b2?logo=google)
@@ -31,12 +34,15 @@ Misinformation spreads faster than corrections. VeritasAI is a full-stack
 platform that checks news content — **text, article URLs, and images** —
 claim by claim. For each submission it extracts the verifiable claims,
 assesses evidence for and against them, and produces one of five verdicts
-(**TRUE · MOSTLY_TRUE · PARTIALLY_TRUE · MISLEADING · FALSE**) with a
+(**TRUE · PARTIALLY_TRUE · MISLEADING · FALSE · UNVERIFIED**) with a
 credibility score, confidence level, and a readable explanation.
 
-Every check is saved to history and feeds an **intelligence dashboard**
-showing verdict distribution, trending topics, and verification volume —
-turning individual fact-checks into a picture of the information landscape.
+Checks are recorded in history and feed an **intelligence dashboard**
+showing verdict distribution, trending topics, and verification volume.
+History is durable only when PostgreSQL is configured (`DATABASE_URL`);
+without it a local/ephemeral fallback store is used — which is the current
+state of the live Vercel deployment, so live history and accounts do not
+survive reliably there yet.
 
 > **Live first.** With `GEMINI_API_KEY` set on the backend, every check —
 > hero, Verify dashboard, URL, text, and image — is a real verification of
@@ -50,8 +56,8 @@ turning individual fact-checks into a picture of the information landscape.
   landing page and get a real verdict without leaving the page.
 - **Three ways to verify** — paste text, submit an article URL (content is
   fetched and extracted), or upload an image/screenshot for analysis.
-- **Five-way verdicts** — TRUE, MOSTLY_TRUE, PARTIALLY_TRUE, MISLEADING,
-  FALSE, each with a 0–100 credibility score and confidence rating.
+- **Five-way verdicts** — TRUE, PARTIALLY_TRUE, MISLEADING, FALSE,
+  UNVERIFIED, each with a 0–100 credibility score and confidence rating.
 - **Claim-level breakdown** — individual claims extracted from the content,
   each assessed separately with supporting/contradicting evidence.
 - **Intelligence dashboard** — verdict distribution, topic trends, and
@@ -68,13 +74,6 @@ turning individual fact-checks into a picture of the information landscape.
   404 (model renamed/unavailable) or 503 (overloaded).
 - **Rate limiting & upload guards** — per-client request budget and
   configurable image size limits.
-
-## Screenshots
-
-<!-- TODO: add real screenshots before publishing -->
-| Verify | Verdict | Intelligence Dashboard |
-|---|---|---|
-| _screenshot placeholder_ | _screenshot placeholder_ | _screenshot placeholder_ |
 
 ## Architecture
 
@@ -167,6 +166,22 @@ npm run dev                 # proxies /api to localhost:8000
 
 Verify the API is up: `curl http://localhost:8000/api/health`
 
+## Tests
+
+Backend smoke tests (health, demo-mode verification, history round-trip,
+image validation, intelligence stats, auth flow) run offline — no Gemini
+key or database needed:
+
+```bash
+cd backend
+pip install -r requirements.txt   # includes pytest
+python -m pytest tests -q
+```
+
+The frontend has no test or lint script yet; `npm run build` in
+`frontend/` runs the TypeScript compiler (`tsc -b`) before the Vite
+build, so it doubles as the typecheck.
+
 ## Run with Docker
 
 ```bash
@@ -211,7 +226,7 @@ All endpoints are under `/api`. Authenticated endpoints expect
 | POST | `/api/verify/text` | Verify pasted text / article body |
 | POST | `/api/verify/url` | Fetch and verify an article URL |
 | POST | `/api/verify/image` | Verify an uploaded image (multipart) |
-| GET | `/api/claims` | Extracted claims across verifications |
+| POST | `/api/claims` | Extract claims from submitted text |
 | GET | `/api/history` | Past verifications (paginated) |
 | GET | `/api/intelligence/stats` | Dashboard aggregates: verdicts, topics, volume |
 | POST | `/api/auth/register` | Create an account |
@@ -330,6 +345,13 @@ while everything works locally.
 
 ## Honest Limitations
 
+- **Production database is not configured yet.** The live Vercel
+  deployment runs live Gemini verification, but without `DATABASE_URL`
+  history/accounts use the ephemeral local fallback and are not durable
+  there. Redis is likewise not used in production. Wiring hosted
+  PostgreSQL (see [PostgreSQL on Vercel](#postgresql-on-vercel)) is the
+  main remaining production step.
+
 - **Evidence search is not configured by default.** Without
   `EVIDENCE_SEARCH_API_KEY`, evidence assessment relies on the model's
   knowledge and is labelled accordingly; verdicts are an aid to judgement,
@@ -358,8 +380,8 @@ while everything works locally.
 
 ## License
 
-MIT — free to use, modify, and share. See `LICENSE` (add one before
-publishing if not present).
+No `LICENSE` file has been added yet, so default copyright applies
+until one is chosen.
 
 ---
 
