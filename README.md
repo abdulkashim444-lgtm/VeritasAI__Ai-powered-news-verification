@@ -182,6 +182,27 @@ The frontend has no test or lint script yet; `npm run build` in
 `frontend/` runs the TypeScript compiler (`tsc -b`) before the Vite
 build, so it doubles as the typecheck.
 
+## Evaluation
+
+VeritasAI was measured against a labelled benchmark, not just demo
+examples: a stratified 200-claim sample (seed 42) from the LIAR
+dataset's official test split (PolitiFact labels), sent claim-text only
+— no speaker/party metadata — to the live production API.
+
+- **Macro-F1 0.60, accuracy 0.61** on committed verdicts
+  (majority-class baseline: 0.36)
+- **Coverage only 52%** — the system abstained (`UNVERIFIED`) on
+  95 of 199 valid claims; counting abstentions as wrong, accuracy
+  is 0.32. The abstention rate and middle-verdict hedging are the
+  top failure modes found.
+- Limitation: LIAR claims are short, context-free political
+  statements, so this measures claim-only verdict quality rather
+  than the full article-verification experience.
+
+Full methodology, per-class metrics, confusion matrix and error
+analysis: [`eval/REPORT.md`](eval/REPORT.md). Eval set, raw results
+and reproducible scripts are in [`eval/`](eval/).
+
 ## Run with Docker
 
 ```bash

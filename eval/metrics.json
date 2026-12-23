@@ -1,0 +1,53 @@
+{
+  "total": 200,
+  "errors": 1,
+  "demo": 0,
+  "valid": 199,
+  "abstain": 95,
+  "scored": 104,
+  "coverage_pct": 52.3,
+  "accuracy": 0.606,
+  "majority_baseline": 0.356,
+  "macro_f1": 0.603,
+  "per_class": {
+    "false-ish": {
+      "precision": 0.647,
+      "recall": 0.595,
+      "f1": 0.62
+    },
+    "mixed": {
+      "precision": 0.519,
+      "recall": 0.73,
+      "f1": 0.607
+    },
+    "true-ish": {
+      "precision": 0.778,
+      "recall": 0.467,
+      "f1": 0.583
+    }
+  },
+  "confusion": {
+    "false-ish": {
+      "false-ish": 22,
+      "mixed": 13,
+      "true-ish": 2
+    },
+    "mixed": {
+      "false-ish": 8,
+      "mixed": 27,
+      "true-ish": 2
+    },
+    "true-ish": {
+      "false-ish": 4,
+      "mixed": 12,
+      "true-ish": 14
+    }
+  },
+  "verdict_dist": {
+    "FALSE": 34,
+    "UNVERIFIED": 95,
+    "TRUE": 18,
+    "MISLEADING": 21,
+    "PARTIALLY_TRUE": 31
+  }
+}
