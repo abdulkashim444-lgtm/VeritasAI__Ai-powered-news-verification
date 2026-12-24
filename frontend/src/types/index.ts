@@ -68,6 +68,8 @@ export interface VerificationResult {
   recommendation: string;
   demo: boolean;
   evidence_configured: boolean;
+  cached?: boolean;
+  cached_at?: string | null;
 }
 
 export interface HistoryItem {

@@ -227,7 +227,7 @@ def _pg_save_verification(record: dict[str, Any]) -> None:
 # --------------------------------------------------------------------------
 
 def _empty_state() -> dict[str, Any]:
-    return {"users": [], "verifications": []}
+    return {"users": [], "verifications": [], "answer_cache": {}}
 
 
 def _load_state() -> dict[str, Any]:
@@ -241,6 +241,7 @@ def _load_state() -> dict[str, Any]:
             if isinstance(data, dict):
                 data.setdefault("users", [])
                 data.setdefault("verifications", [])
+                data.setdefault("answer_cache", {})
                 _memory_state = data
                 return _memory_state
     except (OSError, ValueError) as exc:
@@ -516,3 +517,77 @@ def count_users() -> int:
             return result
     with _lock:
         return len(_load_state()["users"])
+
+
+# -- Same-question answer cache ---------------------------------------------
+# Entries are {"payload": <VerificationResponse dict>, "cached_at": iso}.
+# Same backend priority as history: PostgreSQL, JSON file, in-memory.
+# Without DATABASE_URL (current Vercel deployment) this is per-instance
+# in-memory and resets on cold start.
+
+def get_cache_entry(key: str) -> dict[str, Any] | None:
+    if _pg_available():
+        def op(conn):
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT payload, cached_at FROM answer_cache "
+                    "WHERE cache_key = %s",
+                    (key,),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    return None
+                cached_at = row[1]
+                return {
+                    "payload": row[0],
+                    "cached_at": cached_at.isoformat()
+                    if hasattr(cached_at, "isoformat")
+                    else str(cached_at),
+                }
+
+        ok, result = _pg_run(op)
+        if ok:
+            return result
+    with _lock:
+        entry = _load_state().setdefault("answer_cache", {}).get(key)
+    return deepcopy(entry) if entry else None
+
+
+def put_cache_entry(key: str, entry: dict[str, Any]) -> None:
+    if _pg_available():
+        def op(conn) -> None:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO answer_cache (cache_key, payload, cached_at)
+                    VALUES (%s, %s::jsonb, %s)
+                    ON CONFLICT (cache_key) DO UPDATE
+                    SET payload = EXCLUDED.payload,
+                        cached_at = EXCLUDED.cached_at
+                    """,
+                    (key, json.dumps(entry["payload"]), entry["cached_at"]),
+                )
+
+        ok, _ = _pg_run(op)
+        if ok:
+            return
+    with _lock:
+        _load_state().setdefault("answer_cache", {})[key] = deepcopy(entry)
+        _persist_state()
+
+
+def delete_cache_entry(key: str) -> None:
+    if _pg_available():
+        def op(conn) -> None:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "DELETE FROM answer_cache WHERE cache_key = %s", (key,)
+                )
+
+        ok, _ = _pg_run(op)
+        if ok:
+            return
+    with _lock:
+        cache = _load_state().setdefault("answer_cache", {})
+        if cache.pop(key, None) is not None:
+            _persist_state()

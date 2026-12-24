@@ -167,6 +167,18 @@ export function ResultView({ result }: { result: VerificationResult }) {
           <div className="min-w-0 flex-1">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               {result.demo ? <DemoBadge /> : null}
+              {result.cached ? (
+                <span
+                  className="chip"
+                  title={
+                    result.cached_at
+                      ? `Stored answer from ${formatDate(result.cached_at)} — same question asked before`
+                      : 'Stored answer — same question asked before'
+                  }
+                >
+                  Cached result
+                </span>
+              ) : null}
               <span className="chip capitalize">{String(result.input_type)} input</span>
               <span className="chip">
                 <Calendar size={12} aria-hidden /> {formatDate(result.created_at)}

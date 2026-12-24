@@ -27,6 +27,7 @@ from app.schemas.verification import (
     Verdict,
     VerificationResponse,
 )
+from app.services import cache as answer_cache
 from app.services import demo as demo_service
 from app.services.evidence import fetch_evidence
 from app.services.gemini import (
@@ -55,11 +56,39 @@ Hard rules:
   You have no browsing access in this task: leave every supporting_sources and
   contradicting_sources list empty, and do not cite any source by name or URL.
 - Base the verdict only on the content itself and well-established knowledge.
-  If the evidence available to you is insufficient, outdated, or the claim is
-  about a recent/specific event you cannot confirm, use UNVERIFIED and say why.
+- Verdict meanings — judge the CORE assertion of the claim:
+  TRUE: the core assertion is accurate (minor imprecision does not change this).
+  FALSE: the core assertion is contradicted by established facts, even if a
+    minor detail in it happens to be true.
+  PARTIALLY_TRUE: substantial parts are both accurate and inaccurate, or the
+    claim holds only under conditions it does not state.
+  MISLEADING: the literal wording is defensible, but framing, omission, or
+    cherry-picking creates a false impression.
+  Do not pick PARTIALLY_TRUE or MISLEADING merely to be safe: if the core
+  assertion is false, say FALSE; if it is accurate, say TRUE.
+- Commit to a verdict. A claim being specific, numeric, dated, or impossible
+  to browse-check is NOT by itself a reason for UNVERIFIED: use your best
+  judgement from well-established knowledge, plausibility, and the content's
+  internal consistency, and express uncertainty through a lower "confidence"
+  and an honest "summary" instead of abstaining. Reserve UNVERIFIED for
+  content with no checkable factual assertion (pure opinion, prediction, or
+  value judgement), claims about private matters that cannot be known, or
+  content too vague to identify what is being claimed — and say which.
+- If a claim appears to come from an earlier period, judge it by the facts of
+  that period when you can infer it. If it is time-sensitive and the period is
+  unclear, say so in "summary" and lower the confidence rather than silently
+  applying today's facts.
+- For attributed claims ("X said ...", "Says X ..."), judge the accuracy of
+  the underlying assertion; note attribution uncertainty in "summary" instead
+  of abstaining over it.
 - Communicate uncertainty honestly in "summary" and per-claim "explanation".
 - "confidence" and "credibility_score" are numbers from 0 to 100.
   credibility_score reflects how trustworthy the content appears overall.
+  Calibrate "confidence": 90-100 only for settled, widely documented facts;
+  70-89 for a strong judgement; 55-69 for leaning one way; 40-54 for a
+  genuinely uncertain best judgement. Never give 90+ to a specific statistic,
+  quote, or date you cannot recall exactly. Confidence below 40 belongs only
+  with UNVERIFIED.
 - Extract the main factual claims (at most 6) into "claims", each with its own
   verdict, confidence, evidence (a short note on what supports/refutes it, or
   why it cannot be checked — never an invented citation), and explanation.
@@ -205,7 +234,36 @@ async def run_verification(
     image_meta: dict | None = None,
     extra_context: str = "",
     demo_text: str | None = None,
+    force_refresh: bool = False,
 ) -> VerificationResponse:
+    # Same-question cache: a repeat question replays the stored answer
+    # (flagged cached=true) instead of a fresh Gemini call. Demo mode
+    # never reads or writes the cache, and force_refresh bypasses it
+    # (the labelled evaluation must, or it measures replayed answers).
+    key = answer_cache.cache_key(
+        input_type,
+        content=content,
+        input_url=input_url,
+        image_bytes=image_bytes,
+        accompanying_text=demo_text,
+    )
+    if not force_refresh and not settings.demo_mode:
+        hit = answer_cache.lookup(key)
+        if hit is not None:
+            # Fresh id/timestamp for this request's history entry; the
+            # verdict content is the stored answer, flagged as cached.
+            hit["id"] = new_id()
+            hit["created_at"] = utc_now_iso()
+            response = VerificationResponse.model_validate(hit)
+            save_verification(
+                response.model_dump(mode="json"),
+                user_id=user_id,
+                input_text=content if input_type == "text" else demo_text,
+                input_url=input_url,
+                image_meta=image_meta,
+            )
+            return response
+
     analysis, is_demo = await _analyse(
         input_type,
         content,
@@ -260,6 +318,8 @@ async def run_verification(
         evidence_configured=evidence_configured,
     )
     payload = response.model_dump(mode="json")
+    # remember() itself excludes demo and UNVERIFIED results.
+    answer_cache.remember(key, payload)
     save_verification(
         payload,
         user_id=user_id,

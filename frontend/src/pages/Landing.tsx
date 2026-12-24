@@ -9,7 +9,6 @@ import {
   Database,
   Eye,
   FileSearch,
-  FileText,
   Globe,
   History,
   Image as ImageIcon,
@@ -27,7 +26,6 @@ import {
   Type,
   Zap,
 } from 'lucide-react';
-import { DEMO_FALSE } from '../data/demo';
 import { BreakdownBar, ScoreDial } from '../components/ScoreDial';
 import { VerdictBadge } from '../components/VerdictBadge';
 import { DemoBadge, ErrorBanner, SectionHeading } from '../components/ui';
@@ -328,34 +326,33 @@ export function Landing({ onVerify, onLiveResult, onIntelligence }: Props) {
         </div>
       </section>
 
-      {/* Example analysis */}
-      <section className="mx-auto max-w-5xl px-4 py-8 sm:px-6" aria-labelledby="example-heading">
+      {/* Verdict system — every result on this page comes from a live check */}
+      <section className="mx-auto max-w-5xl px-4 py-8 sm:px-6" aria-labelledby="verdicts-heading">
         <SectionHeading
-          eyebrow="Example analysis"
-          title="See a verdict up close"
-          sub="An illustrative example of the verdict stamp, credibility score, claim analysis, and evidence layout. Your own checks above and in Verify run live on real content."
+          eyebrow="Verdict system"
+          title="Five verdicts, no guesswork"
+          sub="Every check runs live on the real content you submit. When the evidence is not enough, VeritasAI says so instead of guessing."
         />
         <div className="glass rounded-3xl p-6 sm:p-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <DemoBadge />
-            <span className="muted inline-flex items-center gap-1.5 text-sm">
-              <FileText size={15} aria-hidden /> Sample data — not a real verification
-            </span>
-          </div>
-          <h3 className="mt-4 text-xl font-extrabold leading-snug">{DEMO_FALSE.title}</h3>
-          <div className="mt-6 flex flex-col items-start gap-6 sm:flex-row sm:items-center">
-            <ScoreDial score={DEMO_FALSE.credibility_score} size={140} />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-3">
-                <VerdictBadge verdict={DEMO_FALSE.verdict} large />
-                <span className="font-semibold">{DEMO_FALSE.confidence}% confidence</span>
-              </div>
-              <p className="muted mt-3 leading-relaxed">{DEMO_FALSE.summary}</p>
-              <button type="button" onClick={onVerify} className="btn-primary mt-5">
-                Check a real story <ArrowRight size={16} aria-hidden />
-              </button>
-            </div>
-          </div>
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {(
+              [
+                ['TRUE', 'The claims hold up against the available evidence.'],
+                ['FALSE', 'The claims conflict with established facts.'],
+                ['MISLEADING', 'Technically framed to create a wrong impression.'],
+                ['PARTIALLY_TRUE', 'Some claims check out, others do not.'],
+                ['UNVERIFIED', 'Not enough reliable evidence to decide yet.'],
+              ] as const
+            ).map(([verdict, text]) => (
+              <li key={verdict} className="flex items-start gap-3">
+                <VerdictBadge verdict={verdict} />
+                <span className="muted text-sm leading-relaxed">{text}</span>
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={onVerify} className="btn-primary mt-6">
+            Check a real story <ArrowRight size={16} aria-hidden />
+          </button>
         </div>
       </section>
 

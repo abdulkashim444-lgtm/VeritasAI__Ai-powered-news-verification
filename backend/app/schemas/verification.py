@@ -148,6 +148,10 @@ class VerificationResponse(_ScoreModel):
     recommendation: str = ""
     demo: bool = False
     evidence_configured: bool = False
+    # True when this is a stored answer replayed from the same-question
+    # cache instead of a fresh analysis; cached_at is when it was stored.
+    cached: bool = False
+    cached_at: str | None = None
 
     @field_validator("confidence", "credibility_score", mode="before")
     @classmethod
@@ -193,6 +197,9 @@ class AIAnalysis(_ScoreModel):
 
 class TextVerifyRequest(BaseModel):
     text: str = Field(min_length=TEXT_MIN_LENGTH, max_length=TEXT_MAX_LENGTH)
+    # Bypass the same-question answer cache and analyse fresh. The
+    # labelled evaluation must set this, or it measures replayed answers.
+    force_refresh: bool = False
 
     @field_validator("text", mode="before")
     @classmethod
@@ -202,6 +209,7 @@ class TextVerifyRequest(BaseModel):
 
 class UrlVerifyRequest(BaseModel):
     url: str = Field(min_length=4, max_length=2048)
+    force_refresh: bool = False
 
     @field_validator("url", mode="before")
     @classmethod

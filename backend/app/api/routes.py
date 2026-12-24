@@ -60,7 +60,11 @@ async def verify_text(
 ) -> VerificationResponse:
     try:
         return await run_verification(
-            "text", body.text, title=body.text, user_id=user_id
+            "text",
+            body.text,
+            title=body.text,
+            user_id=user_id,
+            force_refresh=body.force_refresh,
         )
     except VerificationUnavailable as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
@@ -92,6 +96,7 @@ async def verify_url(
             article=metadata,
             input_url=article.final_url,
             extra_context=extra_context,
+            force_refresh=body.force_refresh,
         )
     except VerificationUnavailable as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
@@ -101,6 +106,7 @@ async def verify_url(
 async def verify_image(
     file: UploadFile = File(...),
     text: str | None = Form(default=None),
+    force_refresh: bool = Form(default=False),
     user_id: str | None = Depends(optional_user_id),
 ) -> VerificationResponse:
     # Read at most limit+1 bytes so oversized uploads are rejected cheaply.
@@ -130,6 +136,7 @@ async def verify_image(
                 "size_bytes": len(data),
             },
             demo_text=optional_text,
+            force_refresh=force_refresh,
         )
     except VerificationUnavailable as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc

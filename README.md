@@ -58,6 +58,17 @@ survive reliably there yet.
   fetched and extracted), or upload an image/screenshot for analysis.
 - **Five-way verdicts** — TRUE, PARTIALLY_TRUE, MISLEADING, FALSE,
   UNVERIFIED, each with a 0–100 credibility score and confidence rating.
+- **Same-question answer cache** — asking the same question again
+  returns the stored answer (flagged `cached: true` in the API and
+  shown as a "Cached result" chip) instead of a fresh Gemini call:
+  faster, cheaper, consistent. Entries expire after `CACHE_TTL_DAYS`
+  (default 7) and are then re-verified. Demo results and UNVERIFIED
+  verdicts are never cached, so an abstention is never frozen.
+  `force_refresh: true` bypasses the cache (the labelled evaluation
+  uses this). Storage reuses the history backends, so on the current
+  Vercel deployment (no database configured) the cache is
+  per-instance in-memory and resets on cold start; it becomes
+  persistent automatically once `DATABASE_URL` is set.
 - **Claim-level breakdown** — individual claims extracted from the content,
   each assessed separately with supporting/contradicting evidence.
 - **Intelligence dashboard** — verdict distribution, topic trends, and
@@ -262,6 +273,7 @@ See [`.env.example`](.env.example) for the annotated template. Summary:
 | Variable | Required | Default | Purpose |
 |---|---|---|---|
 | `GEMINI_API_KEY` | For real verdicts | — | Google Gemini API key ([get one](https://aistudio.google.com/apikey)) |
+| `CACHE_TTL_DAYS` | No | `7` | Same-question answer cache lifetime in days |
 | `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Primary verification model |
 | `GEMINI_FALLBACK_MODELS` | No | — | Comma-separated fallbacks on 404/503 |
 | `DATABASE_URL` | For persistent history | local fallback | PostgreSQL connection string |

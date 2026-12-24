@@ -86,6 +86,11 @@ class Settings:
         return value or None
 
     @property
+    def cache_ttl_days(self) -> float:
+        """Same-question answer cache lifetime (CACHE_TTL_DAYS, default 7)."""
+        return max(0.0, _parse_float(os.environ.get("CACHE_TTL_DAYS"), 7.0))
+
+    @property
     def history_file(self) -> Path:
         raw = os.environ.get("HISTORY_FILE", "").strip()
         if not raw:
