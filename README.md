@@ -214,6 +214,23 @@ Full methodology, per-class metrics, confusion matrix and error
 analysis: [`eval/REPORT.md`](eval/REPORT.md). Eval set, raw results
 and reproducible scripts are in [`eval/`](eval/).
 
+**After-fix re-measurement (2026-12-24).** The abstention failure was
+traced to the prompt (a rule told the model to answer `UNVERIFIED` for
+specific claims it could not confirm, and with no browsing that became
+a blanket refusal). After fixing the prompt (commit-don't-abstain,
+uncertainty expressed via confidence), the same 200 claims were
+re-measured on the live API with cache bypassed:
+
+- **Coverage 52.3% → 72.5%** (abstentions 95/199 → 55/200)
+- **Committed-verdict macro-F1 0.603 → 0.451** — the honest trade-off:
+  committing on harder claims lowered precision; accuracy counting
+  abstentions as wrong barely moved (0.317 → 0.325)
+- A fresh 150-claim holdout confirmed the coverage gain generalizes:
+  **69.3% coverage, macro-F1 0.510**
+
+Before/after methodology, per-class metrics and error analysis:
+[`eval/REPORT-after-fix.md`](eval/REPORT-after-fix.md).
+
 ## Run with Docker
 
 ```bash
